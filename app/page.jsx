@@ -11,7 +11,8 @@ import { Parser } from "@/lib/parser"
 import { ParseTreeVisualizer } from "@/components/parse-tree-visualizer"
 import { SymbolTableView } from "@/components/symbol-table-view"
 import { TokensView } from "@/components/tokens-view"
-import { Play, Code2, Table, GitBranch, Sparkles, Plus, X } from "lucide-react"
+import { ReportGenerator } from "@/components/report-generator"
+import { Play, Code2, Table, GitBranch, Plus, X, CheckCircle2, XCircle } from "lucide-react"
 
 export default function LexicalAnalyzerPage() {
   const [input, setInput] = useState("")
@@ -24,6 +25,8 @@ export default function LexicalAnalyzerPage() {
   const [newTestValue, setNewTestValue] = useState("")
   const [showAddTest, setShowAddTest] = useState(false)
 
+  const [testResults, setTestResults] = useState([])
+
   const handleAnalyze = async () => {
     setIsAnalyzing(true)
     await new Promise((resolve) => setTimeout(resolve, 300))
@@ -35,14 +38,17 @@ export default function LexicalAnalyzerPage() {
       const parser = new Parser(tokens)
       const parseResult = parser.parse()
 
-      setResult({
+      const newResult = {
         input,
         tokens,
         symbolTable,
         parseTree: parseResult.parseTree,
         accepted: parseResult.accepted,
         errorMessage: parseResult.errorMessage,
-      })
+      }
+
+      setResult(newResult)
+      setTestResults((prev) => [...prev, newResult])
     } catch (err) {
       setError(err.message)
       setResult(null)
@@ -50,14 +56,6 @@ export default function LexicalAnalyzerPage() {
       setIsAnalyzing(false)
     }
   }
-
-  const testCases = [
-    { label: "Valid: 3+4*5", value: "3+4*5" },
-    { label: "Valid: (a+b)*c", value: "(a+b)*c" },
-    { label: "Valid: x+y+z", value: "x+y+z" },
-    { label: "Invalid: 3++4", value: "3++4" },
-    { label: "Invalid: (a+b", value: "(a+b" },
-  ]
 
   const handleAddTestCase = () => {
     if (newTestValue.trim()) {
@@ -73,60 +71,57 @@ export default function LexicalAnalyzerPage() {
     setCustomTestCases(customTestCases.filter((_, i) => i !== index))
   }
 
+  const testCases = [
+    { label: "Valid: 3+4*5", value: "3+4*5" },
+    { label: "Valid: (a+b)*c", value: "(a+b)*c" },
+    { label: "Valid: x+y+z", value: "x+y+z" },
+    { label: "Invalid: 3++4", value: "3++4" },
+    { label: "Invalid: (a+b", value: "(a+b" },
+  ]
+
   const allTestCases = [...testCases, ...customTestCases]
 
   return (
-    <div className="min-h-screen bg-background relative">
-      <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-success/5 pointer-events-none" />
-
-      <div className="relative z-10 p-4 md:p-8">
+    <div className="min-h-screen bg-background">
+      <div className="p-4 md:p-8">
         <div className="max-w-7xl mx-auto space-y-8">
-          <div className="text-center space-y-4 animate-fade-in">
-            <div className="flex items-center justify-center gap-3 mb-2">
-              <Sparkles className="w-8 h-8 text-primary" />
-              <h1 className="text-4xl md:text-5xl font-bold tracking-tight">Lexical Analyzer & Parser</h1>
-            </div>
+          <div className="text-center space-y-3 animate-fade-in">
+            <h1 className="text-4xl md:text-5xl font-bold tracking-tight">Lexical Analyzer & Parser</h1>
             <p className="text-muted-foreground text-lg max-w-2xl mx-auto leading-relaxed">
               Tokenize and parse arithmetic expressions using top-down parsing
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-2 text-sm text-muted-foreground font-mono">
-              <span className="px-3 py-1 bg-secondary rounded-full">E → TE´</span>
-              <span className="px-3 py-1 bg-secondary rounded-full">E´→ +TE´|ε</span>
-              <span className="px-3 py-1 bg-secondary rounded-full">T → FT´</span>
-              <span className="px-3 py-1 bg-secondary rounded-full">T´→ *FT´|ε</span>
-              <span className="px-3 py-1 bg-secondary rounded-full">F → (E)|id</span>
+            <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground font-mono">
+              <span className="px-2.5 py-1 bg-secondary rounded-md">E → TE´</span>
+              <span className="px-2.5 py-1 bg-secondary rounded-md">E´→ +TE´|ε</span>
+              <span className="px-2.5 py-1 bg-secondary rounded-md">T → FT´</span>
+              <span className="px-2.5 py-1 bg-secondary rounded-md">T´→ *FT´|ε</span>
+              <span className="px-2.5 py-1 bg-secondary rounded-md">F → (E)|id</span>
             </div>
           </div>
 
-          <Card className="border-border/50 shadow-2xl backdrop-blur-sm bg-card/95 animate-slide-up">
+          <Card className="shadow-lg animate-slide-up">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-2xl">
-                <Code2 className="w-6 h-6 text-primary" />
+              <CardTitle className="flex items-center gap-2">
+                <Code2 className="w-5 h-5" />
                 Input Expression
               </CardTitle>
-              <CardDescription className="text-base">
-                Enter an arithmetic expression to analyze its lexical structure and parse tree
-              </CardDescription>
+              <CardDescription>Enter an arithmetic expression to analyze</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex gap-2">
                 <Input
-                  placeholder="Enter expression... (e.g., 3+4*5, (a+b)*c)"
+                  placeholder="e.g., 3+4*5, (a+b)*c"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && !isAnalyzing && handleAnalyze()}
-                  className="flex-1 h-12 text-lg font-mono bg-secondary/50 border-border/50 focus:border-primary transition-all"
+                  className="flex-1 font-mono"
                   disabled={isAnalyzing}
                 />
-                <Button
-                  onClick={handleAnalyze}
-                  disabled={!input.trim() || isAnalyzing}
-                  className="h-12 px-6 bg-primary hover:bg-primary/90 transition-all hover:scale-105"
-                >
+                <Button onClick={handleAnalyze} disabled={!input.trim() || isAnalyzing} size="lg">
                   {isAnalyzing ? (
                     <>
-                      <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin mr-2" />
-                      Analyzing...
+                      <div className="w-4 h-4 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin mr-2" />
+                      Analyzing
                     </>
                   ) : (
                     <>
@@ -139,12 +134,11 @@ export default function LexicalAnalyzerPage() {
 
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm text-muted-foreground font-semibold">Test Cases:</span>
+                  <span className="text-sm font-medium">Quick Test Cases</span>
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => setShowAddTest(!showAddTest)}
-                    className="h-8 text-xs hover:bg-primary/10 hover:border-primary/50 transition-all"
                     disabled={isAnalyzing}
                   >
                     <Plus className="w-3 h-3 mr-1" />
@@ -153,30 +147,23 @@ export default function LexicalAnalyzerPage() {
                 </div>
 
                 {showAddTest && (
-                  <div className="p-4 bg-secondary/30 rounded-lg border border-border/50 space-y-3 animate-scale-in">
-                    <div className="space-y-2">
-                      <Input
-                        placeholder="Label (optional, e.g., 'My Test 1')"
-                        value={newTestLabel}
-                        onChange={(e) => setNewTestLabel(e.target.value)}
-                        className="h-9 text-sm bg-background/50"
-                      />
-                      <Input
-                        placeholder="Expression (e.g., 'a+b*c')"
-                        value={newTestValue}
-                        onChange={(e) => setNewTestValue(e.target.value)}
-                        onKeyDown={(e) => e.key === "Enter" && handleAddTestCase()}
-                        className="h-9 text-sm font-mono bg-background/50"
-                      />
-                    </div>
+                  <div className="p-4 bg-muted/50 rounded-lg space-y-3 animate-scale-in">
+                    <Input
+                      placeholder="Label (optional)"
+                      value={newTestLabel}
+                      onChange={(e) => setNewTestLabel(e.target.value)}
+                      className="text-sm"
+                    />
+                    <Input
+                      placeholder="Expression"
+                      value={newTestValue}
+                      onChange={(e) => setNewTestValue(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && handleAddTestCase()}
+                      className="text-sm font-mono"
+                    />
                     <div className="flex gap-2">
-                      <Button
-                        size="sm"
-                        onClick={handleAddTestCase}
-                        disabled={!newTestValue.trim()}
-                        className="flex-1 h-8 bg-primary hover:bg-primary/90"
-                      >
-                        Add Test Case
+                      <Button size="sm" onClick={handleAddTestCase} disabled={!newTestValue.trim()} className="flex-1">
+                        Add
                       </Button>
                       <Button
                         size="sm"
@@ -186,7 +173,6 @@ export default function LexicalAnalyzerPage() {
                           setNewTestLabel("")
                           setNewTestValue("")
                         }}
-                        className="h-8"
                       >
                         Cancel
                       </Button>
@@ -201,9 +187,7 @@ export default function LexicalAnalyzerPage() {
                         variant="outline"
                         size="sm"
                         onClick={() => setInput(test.value)}
-                        className={`font-mono hover:bg-primary/10 hover:border-primary/50 transition-all ${
-                          test.custom ? "pr-8" : ""
-                        }`}
+                        className={`font-mono ${test.custom ? "pr-8" : ""}`}
                         disabled={isAnalyzing}
                       >
                         {test.label}
@@ -214,7 +198,7 @@ export default function LexicalAnalyzerPage() {
                             e.stopPropagation()
                             handleRemoveTestCase(idx - testCases.length)
                           }}
-                          className="absolute -top-1 -right-1 w-5 h-5 bg-destructive text-destructive-foreground rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:scale-110"
+                          className="absolute -top-1 -right-1 w-5 h-5 bg-destructive text-destructive-foreground rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
                           disabled={isAnalyzing}
                         >
                           <X className="w-3 h-3" />
@@ -226,63 +210,58 @@ export default function LexicalAnalyzerPage() {
               </div>
 
               {error && (
-                <Alert variant="destructive" className="animate-scale-in border-destructive/50 bg-destructive/10">
-                  <AlertDescription className="font-semibold">{error}</AlertDescription>
+                <Alert variant="destructive" className="animate-scale-in">
+                  <AlertDescription>{error}</AlertDescription>
                 </Alert>
+              )}
+
+              {testResults.length > 0 && (
+                <div className="pt-4 border-t">
+                  <ReportGenerator testResults={testResults} />
+                </div>
               )}
             </CardContent>
           </Card>
 
           {result && (
-            <Card className="border-border/50 shadow-2xl backdrop-blur-sm bg-card/95 animate-slide-up">
+            <Card className="shadow-lg animate-slide-up">
               <CardHeader>
-                <CardTitle className="text-2xl">Analysis Results</CardTitle>
-                <CardDescription className="text-base">
+                <CardTitle>Analysis Results</CardTitle>
+                <CardDescription>
                   Input: <span className="font-mono font-semibold text-foreground">{result.input}</span>
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <Alert
                   variant={result.accepted ? "default" : "destructive"}
-                  className={`mb-6 animate-scale-in border-2 ${
-                    result.accepted ? "bg-success/10 border-success/50" : "bg-destructive/10 border-destructive/50"
-                  }`}
+                  className={`mb-6 animate-scale-in ${result.accepted ? "bg-chart-2/10 border-chart-2" : ""}`}
                 >
-                  <AlertDescription className="font-semibold text-lg flex items-center gap-2">
+                  <AlertDescription className="font-semibold flex items-center gap-2">
                     {result.accepted ? (
                       <>
-                        <span className="text-2xl">✓</span>
-                        <span className="text-success">String ACCEPTED by the grammar</span>
+                        <CheckCircle2 className="w-5 h-5" />
+                        String ACCEPTED by the grammar
                       </>
                     ) : (
                       <>
-                        <span className="text-2xl">✗</span>
-                        <span>String REJECTED: {result.errorMessage}</span>
+                        <XCircle className="w-5 h-5" />
+                        String REJECTED: {result.errorMessage}
                       </>
                     )}
                   </AlertDescription>
                 </Alert>
 
                 <Tabs defaultValue="tokens" className="w-full">
-                  <TabsList className="grid w-full grid-cols-3 h-12 bg-secondary/50">
-                    <TabsTrigger
-                      value="tokens"
-                      className="flex items-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
-                    >
+                  <TabsList className="grid w-full grid-cols-3">
+                    <TabsTrigger value="tokens" className="flex items-center gap-2">
                       <Code2 className="w-4 h-4" />
                       Tokens
                     </TabsTrigger>
-                    <TabsTrigger
-                      value="symbol-table"
-                      className="flex items-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
-                    >
+                    <TabsTrigger value="symbol-table" className="flex items-center gap-2">
                       <Table className="w-4 h-4" />
                       Symbol Table
                     </TabsTrigger>
-                    <TabsTrigger
-                      value="parse-tree"
-                      className="flex items-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
-                    >
+                    <TabsTrigger value="parse-tree" className="flex items-center gap-2">
                       <GitBranch className="w-4 h-4" />
                       Parse Tree
                     </TabsTrigger>
